@@ -1,0 +1,238 @@
+<!-- Calendario y formulario (HTML + CSS inline) -->
+<h2 id="mes-titulo" style="text-align:center; color:#ff6600; font-family:Arial, sans-serif;"></h2>
+
+<div style="text-align:center; margin-bottom:10px;">
+  <button onclick="cambiarMes(-1)" style="padding:8px 12px; background:#333; color:#ff6600; border:none; border-radius:5px; cursor:pointer;">◀ Anterior</button>
+  <button onclick="cambiarMes(1)" style="padding:8px 12px; background:#333; color:#ff6600; border:none; border-radius:5px; cursor:pointer;">Siguiente ▶</button>
+</div>
+
+<div id="calendar-container" style="display:flex; flex-direction:column; max-width:490px; margin:0 auto; font-family:Arial, sans-serif;"></div>
+
+<p style="text-align:center; font-size:0.9em; color:#333; margin-top:5px;">
+  <span style="background-color:#333; color:#ff6600; padding:3px 6px; border-radius:3px;">Libre</span> 
+  <span style="background-color:#ff6600; color:#fff; padding:3px 6px; border-radius:3px; margin-left:5px;">Ocupado</span> 
+  <span style="background-color:#555; color:#fff; padding:3px 6px; border-radius:3px; margin-left:5px;">Cerrado (domingo)</span>
+</p>
+
+<div style="max-width:500px; margin:20px auto; padding:15px; border:1px solid #ff6600; border-radius:8px; font-family:Arial, sans-serif;">
+  <h3 style="text-align:center; color:#ff6600;">Formulario de Reserva</h3>
+  <form id="reservaForm">
+    <label>Nombre:<br>
+      <input type="text" id="nombre" required style="width:100%; padding:6px; margin:5px 0;">
+    </label><br>
+    <label>Correo:<br>
+      <input type="email" id="correo" required style="width:100%; padding:6px; margin:5px 0;">
+    </label><br>
+    <label>Día de la reserva:<br>
+      <input type="date" id="fecha" required style="width:100%; padding:6px; margin:5px 0;">
+    </label><br>
+    <label>Tipo de sesión:<br>
+      <select id="tipo" required style="width:100%; padding:6px; margin:5px 0;">
+        <option value="">Seleccione</option>
+        <option value="Individual">Sesión Individual</option>
+        <option value="Grupo6">Grupos de 6 personas</option>
+        <option value="GrupoMayor6">Grupos de más de 6 personas</option>
+        <option value="Escuela">Escuelas</option>
+        <option value="Empresa">Empresas</option>
+      </select>
+    </label><br>
+    <label>Número de personas:<br>
+      <input type="number" id="personas" min="1" max="30" required style="width:100%; padding:6px; margin:5px 0;">
+    </label><br>
+    <button type="submit" style="width:100%; padding:8px; background:#333; color:#ff6600; border:none; border-radius:5px; cursor:pointer;">Enviar Reserva</button>
+  </form>
+
+  <div style="max-width:500px; margin:10px auto; padding:5px; font-family:Arial, sans-serif;">
+    <label>Enviar reserva con:<br>
+      <select id="servicioCorreo" style="width:100%; padding:6px; margin:5px 0;">
+        <option value="">Seleccione</option>
+        <option value="gmail">Gmail</option>
+        <option value="yahoo">Yahoo</option>
+        <option value="outlook">Outlook</option>
+        <option value="hotmail">Hotmail</option>
+      </select>
+    </label>
+  </div>
+</div>
+
+<script>
+// LIMPIA DATOS ANTIGUOS
+localStorage.removeItem("diasOcupados");
+localStorage.removeItem("reservas");
+
+const meses = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const diasSemana = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+
+const reservas = {}; 
+const diasOcupados = {}; 
+
+let mesActual = new Date().getMonth();
+let anioActual = new Date().getFullYear();
+
+function renderCalendar(mes, anio){
+  const container = document.getElementById("calendar-container");
+  container.innerHTML = "";
+
+  document.getElementById("mes-titulo").innerText = meses[mes] + " " + anio;
+
+  const cabecera = document.createElement("div");
+  cabecera.style.display = "flex";
+  cabecera.style.fontWeight = "bold";
+  cabecera.style.textAlign = "center";
+  cabecera.style.color = "#333";
+  diasSemana.forEach(dia => {
+    const d = document.createElement("div");
+    d.style.flex = "1 1 14.28%";
+    d.style.textAlign = "center";
+    d.innerText = dia;
+    cabecera.appendChild(d);
+  });
+  container.appendChild(cabecera);
+
+  const primerDia = new Date(anio, mes, 1);
+  const ultimoDia = new Date(anio, mes + 1, 0);
+  const diasMes = ultimoDia.getDate();
+
+  let semana = document.createElement("div");
+  semana.style.display = "flex";
+
+  let startOffset = (primerDia.getDay() + 6) % 7;
+  for(let i=0;i<startOffset;i++){
+    const celda = document.createElement("div");
+    celda.style.flex="1 1 14.28%";
+    celda.style.height="50px";
+    celda.style.margin="2px";
+    semana.appendChild(celda);
+  }
+
+  for(let d=1; d<=diasMes; d++){
+    const fechaStr = anio + "-" + String(mes+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+    const celda = document.createElement("div");
+    celda.style.flex="1 1 14.28%";
+    celda.style.height="50px";
+    celda.style.margin="2px";
+    celda.style.display = "flex";
+    celda.style.alignItems = "center";
+    celda.style.justifyContent = "center";
+    celda.style.borderRadius = "5px";
+    celda.style.cursor = "pointer";
+
+    const diaSemana = (new Date(anio, mes, d).getDay() + 6) % 7;
+
+    if(diaSemana === 6){
+      celda.style.backgroundColor="#555";
+      celda.style.color="#fff";
+      celda.style.cursor = "not-allowed";
+    } else if(diasOcupados[fechaStr]){
+      celda.style.backgroundColor="#ff6600";
+      celda.style.color="#fff";
+      celda.style.cursor = "not-allowed";
+    } else {
+      celda.style.backgroundColor="#333";
+      celda.style.color="#ff6600";
+    }
+
+    celda.innerText = d;
+
+    celda.addEventListener("click", function(){
+      if(diasOcupados[fechaStr] || diaSemana === 6) return;
+      document.getElementById("fecha").value = fechaStr;
+    });
+
+    semana.appendChild(celda);
+
+    if(diaSemana === 6){
+      container.appendChild(semana);
+      semana = document.createElement("div");
+      semana.style.display="flex";
+    }
+  }
+
+  // Completar última semana con celdas vacías
+  const diasFaltantes = 7 - semana.children.length;
+  for(let i=0; i<diasFaltantes && diasFaltantes<7; i++){
+    const celdaVacia = document.createElement("div");
+    celdaVacia.style.flex="1 1 14.28%";
+    celdaVacia.style.height="50px";
+    celdaVacia.style.margin="2px";
+    semana.appendChild(celdaVacia);
+  }
+  container.appendChild(semana);
+
+  const fechaInput = document.getElementById("fecha");
+  const hoy = new Date();
+  fechaInput.min = hoy.toISOString().split("T")[0];
+
+  fechaInput.addEventListener("input", function(){
+    if(diasOcupados[fechaInput.value]){
+      alert("Este día ya está ocupado, por favor selecciona otro.");
+      fechaInput.value = "";
+    }
+  });
+}
+
+function cambiarMes(offset){
+  mesActual += offset;
+  if(mesActual < 0){
+    mesActual = 11;
+    anioActual -=1;
+  }
+  if(mesActual > 11){
+    mesActual = 0;
+    anioActual +=1;
+  }
+  renderCalendar(mesActual, anioActual);
+}
+
+renderCalendar(mesActual, anioActual);
+
+document.getElementById("reservaForm").addEventListener("submit", function(e){
+  e.preventDefault();
+
+  const servicio = document.getElementById("servicioCorreo").value;
+  if(!servicio){
+    alert("Por favor, seleccione un servicio de correo.");
+    return;
+  }
+
+  const nombre = document.getElementById("nombre").value;
+  const correo = document.getElementById("correo").value;
+  const fecha = document.getElementById("fecha").value;
+  const tipo = document.getElementById("tipo").value;
+  const personas = parseInt(document.getElementById("personas").value);
+
+  if(!reservas[fecha]) reservas[fecha] = [];
+  reservas[fecha].push({ tipo, personas });
+
+  const totalPersonasDia = reservas[fecha].reduce((sum, r) => sum + r.personas, 0);
+  if(totalPersonasDia >= 30){
+      diasOcupados[fecha] = true;
+  }
+
+  localStorage.setItem("reservas", JSON.stringify(reservas));
+  localStorage.setItem("diasOcupados", JSON.stringify(diasOcupados));
+
+  renderCalendar(mesActual, anioActual);
+
+  const asunto = encodeURIComponent("Reserva desde web");
+  const cuerpo = encodeURIComponent(
+    `Nombre: ${nombre}\nCorreo: ${correo}\nFecha: ${fecha}\nTipo de sesión: ${tipo}\nNúmero de personas: ${personas}`
+  );
+
+  const miCorreo = "saray.medgon@educa.jcyl.es";
+  let url = "";
+  switch(servicio){
+    case "gmail":
+      url = `https://mail.google.com/mail/?view=cm&fs=1&to=${miCorreo}&su=${asunto}&body=${cuerpo}`;
+      break;
+    case "yahoo":
+      url = `https://compose.mail.yahoo.com/?to=${miCorreo}&subject=${asunto}&body=${cuerpo}`;
+      break;
+    case "outlook":
+    case "hotmail":
+      url = `https://outlook.live.com/owa/?path=/mail/action/compose&to=${miCorreo}&subject=${asunto}&body=${cuerpo}`;
+      break;
+  }
+  if(url) window.open(url, "_blank");
+});
+</script>
