@@ -53,18 +53,26 @@
       </select>
     </label>
   </div>
+
+  <div style="max-width:500px; margin:10px auto; padding:5px; font-family:Arial, sans-serif; border-top:1px solid #ff6600; margin-top:20px;">
+    <h4 style="text-align:center; color:#ff6600;">Cancelar reserva</h4>
+    <label>Correo de la reserva:<br>
+      <input type="email" id="correoCancelar" style="width:100%; padding:6px; margin:5px 0;">
+    </label><br>
+    <label>Fecha de la reserva:<br>
+      <input type="date" id="fechaCancelar" style="width:100%; padding:6px; margin:5px 0;">
+    </label><br>
+    <button onclick="cancelarReservaForm()" style="width:100%; padding:8px; background:#333; color:#ff6600; border:none; border-radius:5px; cursor:pointer;">Cancelar Reserva</button>
+  </div>
 </div>
 
 <script>
-// LIMPIA DATOS ANTIGUOS
-localStorage.removeItem("diasOcupados");
-localStorage.removeItem("reservas");
-
 const meses = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const diasSemana = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
 
-const reservas = {}; 
-const diasOcupados = {}; 
+// Cargar datos guardados o inicializar vacíos
+const reservas = JSON.parse(localStorage.getItem("reservas")) || {};
+const diasOcupados = JSON.parse(localStorage.getItem("diasOcupados")) || {};
 
 let mesActual = new Date().getMonth();
 let anioActual = new Date().getFullYear();
@@ -148,7 +156,6 @@ function renderCalendar(mes, anio){
     }
   }
 
-  // Completar última semana con celdas vacías
   const diasFaltantes = 7 - semana.children.length;
   for(let i=0; i<diasFaltantes && diasFaltantes<7; i++){
     const celdaVacia = document.createElement("div");
@@ -186,6 +193,7 @@ function cambiarMes(offset){
 
 renderCalendar(mesActual, anioActual);
 
+// Enviar reserva
 document.getElementById("reservaForm").addEventListener("submit", function(e){
   e.preventDefault();
 
@@ -202,7 +210,7 @@ document.getElementById("reservaForm").addEventListener("submit", function(e){
   const personas = parseInt(document.getElementById("personas").value);
 
   if(!reservas[fecha]) reservas[fecha] = [];
-  reservas[fecha].push({ tipo, personas });
+  reservas[fecha].push({ tipo, personas, correo });
 
   const totalPersonasDia = reservas[fecha].reduce((sum, r) => sum + r.personas, 0);
   if(totalPersonasDia >= 30){
@@ -235,4 +243,34 @@ document.getElementById("reservaForm").addEventListener("submit", function(e){
   }
   if(url) window.open(url, "_blank");
 });
+
+// Cancelar reserva
+function cancelarReservaForm(){
+  const correo = document.getElementById("correoCancelar").value;
+  const fecha = document.getElementById("fechaCancelar").value;
+
+  if(!correo || !fecha){
+    alert("Ingrese correo y fecha para cancelar la reserva.");
+    return;
+  }
+
+  if(!reservas[fecha]) {
+    alert("No se encontraron reservas para esa fecha.");
+    return;
+  }
+
+  // Eliminar reservas del correo específico
+  reservas[fecha] = reservas[fecha].filter(r => r.correo !== correo);
+
+  // Recalcular total de personas y liberar día si es necesario
+  const totalPersonasDia = reservas[fecha].reduce((sum, r) => sum + r.personas, 0);
+  diasOcupados[fecha] = totalPersonasDia >= 30;
+
+  localStorage.setItem("reservas", JSON.stringify(reservas));
+  localStorage.setItem("diasOcupados", JSON.stringify(diasOcupados));
+
+  renderCalendar(mesActual, anioActual);
+
+  alert("Reserva cancelada correctamente.");
+}
 </script>
